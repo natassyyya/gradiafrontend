@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { RiAddLine, RiSortDesc, RiSearchLine } from "react-icons/ri";
+import { RiAddLine, RiSearchLine } from "react-icons/ri";
 import CourseDetail from "../components/CourseDetail";
 
 const coursesData = {
@@ -123,6 +123,27 @@ const coursesData = {
 
 const Courses = () => {
   const [selectedCourse, setSelectedCourse] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortBy, setSortBy] = useState("time"); // default sort
+
+  // fungsi filter + sort
+  const getFilteredAndSortedCourses = (courses) => {
+    let filtered = courses.filter(
+      (c) =>
+        c.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        c.lecturer.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    if (sortBy === "title") {
+      filtered.sort((a, b) => a.title.localeCompare(b.title));
+    } else if (sortBy === "lecturer") {
+      filtered.sort((a, b) => a.lecturer.localeCompare(b.lecturer));
+    } else if (sortBy === "time") {
+      filtered.sort((a, b) => a.time.localeCompare(b.time));
+    }
+
+    return filtered;
+  };
 
   return (
     <div className="text-white">
@@ -139,12 +160,20 @@ const Courses = () => {
             type="text"
             placeholder="Search"
             className="bg-transparent outline-none w-full text-sm"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
         <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 bg-zinc-900 px-4 py-2 rounded-lg text-sm hover:bg-zinc-800">
-            <RiSortDesc /> Sort
-          </button>
+          <select
+            className="bg-zinc-900 px-4 py-2 rounded-lg text-sm hover:bg-zinc-800"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+          >
+            <option value="time">Sort by Time</option>
+            <option value="title">Sort by Title</option>
+            <option value="lecturer">Sort by Lecturer</option>
+          </select>
           <button className="flex items-center gap-2 bg-purple-600 px-4 py-2 rounded-lg text-sm hover:bg-purple-700">
             <RiAddLine /> Add course
           </button>
@@ -154,38 +183,43 @@ const Courses = () => {
       {/* Overview */}
       <h2 className="text-lg font-semibold mb-4">Overview</h2>
       <div className="grid grid-cols-5 gap-4">
-        {Object.entries(coursesData).map(([day, courses]) => (
-          <div key={day} className="bg-zinc-950 p-3 rounded-xl">
-            <div className="flex justify-between items-center mb-3">
-              <h3 className="font-medium">{day}</h3>
-              <span className="text-xs bg-yellow-600 px-2 py-1 rounded-full">
-                {courses.length}
-              </span>
-            </div>
-            <div className="space-y-3">
-              {courses.map((course) => (
-                <div
-                  key={course.id}
-                  className="bg-zinc-900 p-3 rounded-lg cursor-pointer hover:bg-zinc-800 transition"
-                  onClick={() => setSelectedCourse(course)}
-                >
-                  <p
-                    className={`text-sm flex items-center gap-2 ${
-                      course.color === "red"
-                        ? "text-red-400"
-                        : "text-yellow-400"
-                    }`}
+        {Object.entries(coursesData).map(([day, courses]) => {
+          const filteredCourses = getFilteredAndSortedCourses(courses);
+          if (filteredCourses.length === 0) return null;
+
+          return (
+            <div key={day} className="bg-zinc-950 p-3 rounded-xl">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="font-medium">{day}</h3>
+                <span className="text-xs bg-yellow-600 px-2 py-1 rounded-full">
+                  {filteredCourses.length}
+                </span>
+              </div>
+              <div className="space-y-3">
+                {filteredCourses.map((course) => (
+                  <div
+                    key={course.id}
+                    className="bg-zinc-900 p-3 rounded-lg cursor-pointer hover:bg-zinc-800 transition"
+                    onClick={() => setSelectedCourse(course)}
                   >
-                    ● {course.time}
-                  </p>
-                  <h4 className="font-semibold text-sm">{course.title}</h4>
-                  <p className="text-purple-400 text-sm">{course.room}</p>
-                  <p className="text-gray-400 text-sm">{course.lecturer}</p>
-                </div>
-              ))}
+                    <p
+                      className={`text-sm flex items-center gap-2 ${
+                        course.color === "red"
+                          ? "text-red-400"
+                          : "text-yellow-400"
+                      }`}
+                    >
+                      ● {course.time}
+                    </p>
+                    <h4 className="font-semibold text-sm">{course.title}</h4>
+                    <p className="text-purple-400 text-sm">{course.room}</p>
+                    <p className="text-gray-400 text-sm">{course.lecturer}</p>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Detail Course */}
